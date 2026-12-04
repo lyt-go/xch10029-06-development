@@ -15,6 +15,8 @@ class Store:
         self.path = Path(os.environ.get("WORKBENCH_DB", "runtime/workbench.sqlite3"))
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.active = ContextVar("workbench_transaction", default=None)
+        # 事务内跨模块读取缓存，按连接 id 隔离，连接关闭时在 edit() 里清掉。
+        self._tx_caches: dict[int, dict[str, list]] = {}
         with closing(self.connect()) as db, db:
             db.execute(
                 "CREATE TABLE IF NOT EXISTS modules (name TEXT PRIMARY KEY, records TEXT NOT NULL)"
@@ -36,6 +38,7 @@ class Store:
             db.execute("BEGIN IMMEDIATE")
             records = self.read(db, module)
             token = self.active.set((db, module, records))
+            self._tx_caches[id(db)] = {}
             try:
                 yield
                 db.execute(
@@ -43,6 +46,7 @@ class Store:
                     (json.dumps(records, ensure_ascii=False), module),
                 )
             finally:
+                self._tx_caches.pop(id(db), None)
                 self.active.reset(token)
 
     @staticmethod
@@ -59,9 +63,38 @@ class Store:
         active = self.active.get()
         if active:
             db, current, records = active
-            return records if module == current else self.read(db, module)
+            if module == current:
+                return records
+            # 缓存按连接 id 隔离：连接关闭即在 edit() 里清除，
+            # 不会把上一个事务的旧快照泄漏到新事务。
+            cache = self._tx_caches.setdefault(id(db), {})
+            if module not in cache:
+                cache[module] = self.read(db, module)
+            return cache[module]
         with closing(self.connect()) as db:
             return self.read(db, module)
+
+    def commit_other_module(self, module):
+        """在当前写事务内，把另一个模块的改动经同一连接落库。
+
+        跨模块服务（如复测改派回写复核单）不能再开嵌套 edit()：
+        嵌套事务持有独立连接，先提交的改动会被外层事务结束时的旧快照覆盖。
+        这里复用活动事务的连接执行 UPDATE，保证多模块改动原子可见。
+        """
+        active = self.active.get()
+        if active is None:
+            raise RuntimeError("commit_other_module 只能在 store.edit 事务内调用")
+        db, current, _records = active
+        if module == current:
+            return
+        cache = self._tx_caches.get(id(db), {})
+        records = cache.get(module)
+        if records is None:
+            records = self.read(db, module)
+        db.execute(
+            "UPDATE modules SET records=? WHERE name=?",
+            (json.dumps(records, ensure_ascii=False), module),
+        )
 
     def find(self, module, entry_id):
         return next((row for row in self.rows(module) if row["id"] == entry_id), None)

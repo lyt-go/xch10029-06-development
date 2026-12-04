@@ -24,8 +24,11 @@ class ActionResult(BaseModel):
 class EntryPayload(BaseModel):
     values: dict[str, Any] = Field(default_factory=dict)
     remark: str | None = None
+    actor: str | None = None
 
 
 class ActionPayload(BaseModel):
     action: str
     remark: str | None = None
+    actor: str | None = None
+    values: dict[str, Any] = Field(default_factory=dict)

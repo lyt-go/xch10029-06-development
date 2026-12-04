@@ -23,7 +23,11 @@
 const navItems = [
   { label: "隐患点登记", path: "/hazard_point" },
   { label: "监测设备", path: "/monitor_device" },
+  { label: "设备标定", path: "/device_calibration" },
   { label: "位移监测", path: "/displacement_data" },
+  { label: "校准超限复核", path: "/calibration_review" },
+  { label: "复测任务", path: "/retest_task" },
+  { label: "复测采样", path: "/retest_sample" },
   { label: "降雨记录", path: "/rainfall_record" },
   { label: "巡查路线", path: "/patrol_route" },
   { label: "现场检查", path: "/site_inspect" },

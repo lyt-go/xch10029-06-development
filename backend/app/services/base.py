@@ -16,6 +16,11 @@ class BaseModuleService:
     NEGATIVE_ACTIONS: list[str] = []
     ACTION_HOLD = None
 
+    def __init__(self) -> None:
+        # 动作附参：操作人（领取/改派核派用）与附加字段，由路由层从请求体透传。
+        self._actor: str = ""
+        self._extra: dict[str, Any] = {}
+
     def list_entries(
         self,
         *,
@@ -44,7 +49,15 @@ class BaseModuleService:
     def get_entry(self, entry_id: int) -> dict[str, Any] | None:
         return store.find(self.MODULE, entry_id)
 
-    def create_entry(self, values: dict[str, Any]) -> tuple[dict[str, Any] | None, list[str]]:
+    def create_entry(
+        self,
+        values: dict[str, Any],
+        *,
+        actor: str = "",
+        extra: dict[str, Any] | None = None,
+    ) -> tuple[dict[str, Any] | None, list[str]]:
+        self._actor = actor or ""
+        self._extra = extra or {}
         with store.edit(self.MODULE):
             return self._create_entry(values)
 
@@ -64,7 +77,16 @@ class BaseModuleService:
         rows.append(entry)
         return entry, []
 
-    def run_action(self, entry_id: int, action: str) -> tuple[dict[str, Any] | None, str]:
+    def run_action(
+        self,
+        entry_id: int,
+        action: str,
+        *,
+        actor: str = "",
+        extra: dict[str, Any] | None = None,
+    ) -> tuple[dict[str, Any] | None, str]:
+        self._actor = actor or ""
+        self._extra = extra or {}
         with store.edit(self.MODULE):
             return self._run_action(entry_id, action)
 

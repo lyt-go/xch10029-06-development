@@ -5,6 +5,10 @@ from app.services.base import BaseModuleService
 from app.services.hazard_point import HazardPointService
 from app.services.monitor_device import MonitorDeviceService
 from app.services.displacement_data import DisplacementDataService
+from app.services.device_calibration import DeviceCalibrationService
+from app.services.calibration_review import CalibrationReviewService
+from app.services.retest_task import RetestTaskService
+from app.services.retest_sample import RetestSampleService
 from app.services.rainfall_record import RainfallRecordService
 from app.services.patrol_route import PatrolRouteService
 from app.services.site_inspect import SiteInspectService
@@ -25,6 +29,10 @@ SERVICES: dict[str, BaseModuleService] = {
     "hazard_point": HazardPointService(),
     "monitor_device": MonitorDeviceService(),
     "displacement_data": DisplacementDataService(),
+    "device_calibration": DeviceCalibrationService(),
+    "calibration_review": CalibrationReviewService(),
+    "retest_task": RetestTaskService(),
+    "retest_sample": RetestSampleService(),
     "rainfall_record": RainfallRecordService(),
     "patrol_route": PatrolRouteService(),
     "site_inspect": SiteInspectService(),
